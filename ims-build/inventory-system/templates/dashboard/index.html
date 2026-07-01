@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block breadcrumb %}DASHBOARD / OVERVIEW{% endblock %}
+
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-title">Dashboard</div>
+    <div class="page-subtitle">Real-time inventory overview</div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'stock_in' %}" class="btn btn-primary">↓ Stock In</a>
+    <a href="{% url 'stock_out' %}" class="btn btn-secondary">↑ Stock Out</a>
+  </div>
+</div>
+
+<!-- KPI Stats -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">Total Products</div>
+    <div class="stat-value accent">{{ total_products }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Total SKUs</div>
+    <div class="stat-value">{{ total_variants }}</div>
+  </div>
+  <div class="stat-card warn">
+    <div class="stat-label">Low Stock Alerts</div>
+    <div class="stat-value warn">{{ low_stock_count }}</div>
+  </div>
+  <div class="stat-card danger">
+    <div class="stat-label">Out of Stock</div>
+    <div class="stat-value danger">{{ out_of_stock_count }}</div>
+  </div>
+  <div class="stat-card info">
+    <div class="stat-label">Inventory Value</div>
+    <div class="stat-value" style="font-size:20px">${{ inventory_value|floatformat:2 }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Active Warehouses</div>
+    <div class="stat-value">{{ warehouses.count }}</div>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:16px">
+  <!-- Recent Movements -->
+  <div class="card">
+    <div class="card-header">
+      Recent Movements
+      <a href="{% url 'movement_list' %}" class="btn btn-sm btn-secondary">View All</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>SKU</th><th>Type</th><th>Qty</th><th>Warehouse</th><th>When</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in recent_movements %}
+          <tr>
+            <td class="mono">{{ m.variant.sku }}</td>
+            <td>
+              <span class="badge {% if m.quantity > 0 %}badge-in{% else %}badge-out{% endif %}">
+                {{ m.get_transaction_type_display|truncatechars:10 }}
+              </span>
+            </td>
+            <td class="mono" style="color:{% if m.quantity > 0 %}var(--success){% else %}var(--danger){% endif %}">
+              {% if m.quantity > 0 %}+{% endif %}{{ m.quantity }}
+            </td>
+            <td style="color:var(--muted);font-size:12px">{{ m.warehouse.name }}</td>
+            <td style="color:var(--muted);font-size:11px;font-family:var(--mono)">{{ m.created_at|timesince }} ago</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" style="color:var(--muted);text-align:center;padding:20px">No recent movements</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Low Stock Alerts -->
+  <div class="card">
+    <div class="card-header">
+      Low Stock Alerts
+      <a href="{% url 'low_stock_report' %}" class="btn btn-sm btn-secondary">Full Report</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>SKU</th><th>Product</th><th>Stock</th><th>Threshold</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for v in top_low_stock %}
+          <tr>
+            <td class="mono">{{ v.sku }}</td>
+            <td style="font-size:12px">{{ v.product.name|truncatechars:22 }}</td>
+            <td class="mono" style="color:{% if v.current_stock <= 0 %}var(--danger){% else %}var(--warn){% endif %}">
+              {{ v.current_stock }}
+            </td>
+            <td class="mono" style="color:var(--muted)">{{ v.low_stock_threshold }}</td>
+            <td>
+              {% if v.current_stock <= 0 %}
+                <span class="badge badge-out-stock">Out</span>
+              {% else %}
+                <span class="badge badge-low">Low</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" style="color:var(--success);text-align:center;padding:20px">✓ All stock levels healthy</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Warehouses -->
+<div class="card">
+  <div class="card-header">Warehouses <a href="{% url 'warehouse_list' %}" class="btn btn-sm btn-secondary">Manage</a></div>
+  <div class="card-body" style="display:flex;gap:12px;flex-wrap:wrap">
+    {% for wh in warehouses %}
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:12px 16px;min-width:160px">
+      <div style="font-family:var(--mono);font-size:11px;color:var(--accent);text-transform:uppercase;letter-spacing:.08em">{{ wh.name }}</div>
+      <div style="color:var(--muted);font-size:12px;margin-top:4px">{{ wh.location }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+const trendData = {{ trend_data|safe }};
+</script>
+{% endblock %}

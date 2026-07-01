@@ -1,0 +1,551 @@
+{% extends "admin/base.html" %}
+{% load i18n %}
+
+{% block title %}{{ title }} | IMS Admin{% endblock %}
+
+{% block branding %}
+<div id="site-name">
+  <a href="{% url 'admin:index' %}" style="text-decoration:none;display:flex;align-items:center;gap:10px">
+    <span style="font-family:'IBM Plex Mono',monospace;font-size:20px;font-weight:700;color:#00d4aa">IMS</span>
+    <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#64748b;letter-spacing:0.15em;text-transform:uppercase">Admin Panel</span>
+  </a>
+</div>
+{% endblock %}
+
+{% block nav-global %}{% endblock %}
+
+{% block extrahead %}
+{{ block.super }}
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:      #0a0c0f;
+  --bg2:     #111418;
+  --bg3:     #181c22;
+  --border:  #252b33;
+  --accent:  #00d4aa;
+  --danger:  #ef4444;
+  --success: #22c55e;
+  --warn:    #f59e0b;
+  --text:    #e2e8f0;
+  --muted:   #64748b;
+  --mono:    'IBM Plex Mono', monospace;
+  --sans:    'IBM Plex Sans', sans-serif;
+}
+
+/* Light mode */
+body.light-mode {
+  --bg:     #f1f5f9;
+  --bg2:    #ffffff;
+  --bg3:    #f8fafc;
+  --border: #e2e8f0;
+  --text:   #0f172a;
+  --muted:  #64748b;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  background: var(--bg) !important;
+  color: var(--text) !important;
+  font-family: var(--sans) !important;
+  font-size: 14px !important;
+}
+
+/* ── HEADER ─────────────────────────────────── */
+#header {
+  background: var(--bg2) !important;
+  border-bottom: 1px solid var(--border) !important;
+  padding: 0 24px !important;
+  height: 52px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  box-shadow: none !important;
+  color: var(--text) !important;
+}
+
+#user-tools {
+  font-family: var(--mono) !important;
+  font-size: 11px !important;
+  color: var(--muted) !important;
+  letter-spacing: 0.05em !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+#user-tools a {
+  color: var(--muted) !important;
+  text-decoration: none !important;
+  border: 1px solid var(--border) !important;
+  padding: 4px 10px !important;
+  border-radius: 4px !important;
+  transition: all 0.15s !important;
+  font-family: var(--mono) !important;
+  font-size: 11px !important;
+}
+
+#user-tools a:hover {
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
+}
+
+/* ── BREADCRUMBS ─────────────────────────────── */
+#breadcrumbs {
+  background: var(--bg2) !important;
+  border-bottom: 1px solid var(--border) !important;
+  padding: 10px 24px !important;
+  font-family: var(--mono) !important;
+  font-size: 11px !important;
+  color: var(--muted) !important;
+  letter-spacing: 0.05em !important;
+}
+
+#breadcrumbs a {
+  color: var(--accent) !important;
+  text-decoration: none !important;
+}
+
+/* ── LEFT NAV SIDEBAR ────────────────────────── */
+#nav-sidebar {
+  background: var(--bg2) !important;
+  border-right: 1px solid var(--border) !important;
+}
+
+.toggle-nav-sidebar {
+  background: var(--bg2) !important;
+  border-color: var(--border) !important;
+  color: var(--muted) !important;
+}
+
+#nav-sidebar .module caption,
+#nav-sidebar .current-app .app-title {
+  background: transparent !important;
+  color: var(--muted) !important;
+  font-family: var(--mono) !important;
+  font-size: 10px !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+  padding: 12px 16px 6px !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+
+/* Nav links — grey by default, accent on hover/active */
+#nav-sidebar a {
+  color: #94a3b8 !important;
+  text-decoration: none !important;
+  padding: 8px 16px !important;
+  font-size: 13px !important;
+  display: block !important;
+  border-left: 2px solid transparent !important;
+  transition: all 0.15s !important;
+  background: transparent !important;
+}
+
+#nav-sidebar a:hover {
+  color: var(--accent) !important;
+  background: rgba(0,212,170,0.06) !important;
+  border-left-color: var(--accent) !important;
+}
+
+#nav-sidebar .selected a,
+#nav-sidebar .selected a:hover {
+  color: var(--accent) !important;
+  background: rgba(0,212,170,0.08) !important;
+  border-left-color: var(--accent) !important;
+}
+
+/* ── CONTENT ─────────────────────────────────── */
+#content {
+  background: var(--bg) !important;
+  padding: 24px !important;
+}
+
+#content-main { background: transparent !important; }
+
+/* ── MESSAGES ─────────────────────────────────── */
+.messagelist li {
+  border-radius: 4px !important;
+  border-left: 3px solid !important;
+  font-size: 13px !important;
+  padding: 10px 14px !important;
+  margin-bottom: 8px !important;
+  background: transparent !important;
+}
+
+.messagelist .success {
+  background: rgba(34,197,94,0.1) !important;
+  border-color: var(--success) !important;
+  color: var(--success) !important;
+}
+
+.messagelist .error {
+  background: rgba(239,68,68,0.1) !important;
+  border-color: var(--danger) !important;
+  color: #fca5a5 !important;
+}
+
+/* ── MODULES ──────────────────────────────────── */
+.module {
+  background: var(--bg2) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 6px !important;
+  margin-bottom: 16px !important;
+  overflow: hidden !important;
+  box-shadow: none !important;
+}
+
+.module caption, .module h2 {
+  background: var(--bg2) !important;
+  color: var(--muted) !important;
+  font-family: var(--mono) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+  padding: 12px 16px !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+
+/* ── TABLES ───────────────────────────────────── */
+#result_list, table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  font-size: 13px !important;
+}
+
+thead th {
+  background: var(--bg2) !important;
+  color: var(--muted) !important;
+  font-family: var(--mono) !important;
+  font-size: 10px !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+  padding: 10px 12px !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+
+thead th a { color: var(--muted) !important; text-decoration: none !important; }
+thead th.sorted a { color: var(--accent) !important; }
+
+tbody tr {
+  border-bottom: 1px solid rgba(37,43,51,0.6) !important;
+  transition: background 0.1s !important;
+}
+
+tbody tr:hover { background: var(--bg3) !important; }
+
+tbody td {
+  padding: 10px 12px !important;
+  color: var(--text) !important;
+  vertical-align: middle !important;
+}
+
+/* Table links — accent color */
+tbody td a { color: var(--accent) !important; text-decoration: none !important; }
+tbody td a:hover { text-decoration: underline !important; }
+
+.row1 { background: var(--bg2) !important; }
+.row2 { background: rgba(24,28,34,0.4) !important; }
+
+/* ── FORMS ────────────────────────────────────── */
+.form-row {
+  background: transparent !important;
+  border-bottom: 1px solid var(--border) !important;
+  padding: 14px 16px !important;
+}
+
+.form-row label {
+  color: var(--muted) !important;
+  font-family: var(--mono) !important;
+  font-size: 10px !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+}
+
+input[type=text], input[type=password], input[type=email],
+input[type=number], input[type=url], input[type=date],
+textarea, select {
+  background: var(--bg) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 4px !important;
+  color: var(--text) !important;
+  font-family: var(--sans) !important;
+  font-size: 13px !important;
+  padding: 8px 12px !important;
+  transition: border-color 0.15s !important;
+  outline: none !important;
+}
+
+input:focus, textarea:focus, select:focus {
+  border-color: var(--accent) !important;
+}
+
+.help { color: var(--muted) !important; font-size: 11px !important; }
+
+/* ── FIELDSETS ────────────────────────────────── */
+fieldset {
+  background: var(--bg2) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 6px !important;
+  margin-bottom: 16px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+fieldset h2 {
+  background: var(--bg2) !important;
+  color: var(--muted) !important;
+  font-family: var(--mono) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+  padding: 12px 16px !important;
+  border-bottom: 1px solid var(--border) !important;
+  margin: 0 !important;
+}
+
+/* ── BUTTONS ──────────────────────────────────── */
+.button, input[type=submit], input[type=button], a.button {
+  background: var(--accent) !important;
+  color: #000000 !important;
+  border: none !important;
+  border-radius: 4px !important;
+  padding: 8px 16px !important;
+  font-family: var(--mono) !important;
+  font-size: 12px !important;
+  letter-spacing: 0.05em !important;
+  cursor: pointer !important;
+  text-decoration: none !important;
+  transition: background 0.15s !important;
+}
+
+.button:hover, input[type=submit]:hover { background: #00b894 !important; color: #000000 !important; }
+
+.deletelink, a.deletelink {
+  background: transparent !important;
+  border: 1px solid var(--danger) !important;
+  color: var(--danger) !important;
+  border-radius: 4px !important;
+  padding: 8px 16px !important;
+  font-family: var(--mono) !important;
+  font-size: 12px !important;
+  text-decoration: none !important;
+}
+
+.deletelink:hover { background: rgba(239,68,68,0.1) !important; color: var(--danger) !important; }
+
+/* ── SUBMIT ROW ───────────────────────────────── */
+.submit-row {
+  background: var(--bg2) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 6px !important;
+  padding: 14px 16px !important;
+  margin-bottom: 16px !important;
+  display: flex !important;
+  gap: 8px !important;
+  align-items: center !important;
+}
+
+/* ── PAGINATION ───────────────────────────────── */
+.paginator {
+  color: var(--muted) !important;
+  font-family: var(--mono) !important;
+  font-size: 12px !important;
+  padding: 12px 16px !important;
+  background: var(--bg2) !important;
+  border-top: 1px solid var(--border) !important;
+}
+
+.paginator a {
+  color: var(--accent) !important;
+  border: 1px solid var(--border) !important;
+  padding: 3px 8px !important;
+  border-radius: 3px !important;
+  text-decoration: none !important;
+  margin: 0 2px !important;
+}
+
+.paginator .this-page {
+  background: rgba(0,212,170,0.1) !important;
+  border: 1px solid var(--accent) !important;
+  color: var(--accent) !important;
+  padding: 3px 8px !important;
+  border-radius: 3px !important;
+}
+
+/* ── SEARCH ───────────────────────────────────── */
+#searchbar {
+  background: var(--bg) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 4px !important;
+  color: var(--text) !important;
+  padding: 7px 12px !important;
+  font-size: 13px !important;
+  outline: none !important;
+}
+
+#searchbar:focus { border-color: var(--accent) !important; }
+#search-bar { background: var(--bg2) !important; border-bottom: 1px solid var(--border) !important; padding: 12px 16px !important; }
+
+/* ── FILTERS ──────────────────────────────────── */
+#changelist-filter {
+  background: var(--bg2) !important;
+  border-left: 1px solid var(--border) !important;
+}
+
+#changelist-filter h2 {
+  background: var(--bg2) !important;
+  color: var(--muted) !important;
+  font-family: var(--mono) !important;
+  font-size: 10px !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+  padding: 12px 16px !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+
+#changelist-filter h3 {
+  color: var(--muted) !important;
+  font-family: var(--mono) !important;
+  font-size: 10px !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+  padding: 10px 16px 4px !important;
+}
+
+#changelist-filter li a {
+  color: #94a3b8 !important;
+  padding: 6px 16px !important;
+  display: block !important;
+  font-size: 12px !important;
+  text-decoration: none !important;
+  transition: color 0.15s !important;
+}
+
+#changelist-filter li a:hover { color: var(--accent) !important; }
+#changelist-filter li.selected a { color: var(--accent) !important; font-weight: 600 !important; }
+
+/* ── OBJECT TOOLS ─────────────────────────────── */
+.object-tools { margin: 0 0 16px !important; float: right !important; }
+
+.object-tools li a {
+  background: transparent !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text) !important;
+  border-radius: 4px !important;
+  padding: 7px 14px !important;
+  font-family: var(--mono) !important;
+  font-size: 11px !important;
+  text-decoration: none !important;
+  transition: all 0.15s !important;
+}
+
+.object-tools li a:hover { border-color: var(--accent) !important; color: var(--accent) !important; }
+.object-tools li a.addlink { background: var(--accent) !important; border-color: var(--accent) !important; color: #000000 !important; }
+.object-tools li a.addlink:hover { background: #00b894 !important; color: #000000 !important; }
+
+/* ── INLINE ───────────────────────────────────── */
+.inline-group {
+  background: var(--bg2) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 6px !important;
+  margin-bottom: 16px !important;
+  overflow: hidden !important;
+}
+
+.inline-group h2 {
+  background: var(--bg2) !important;
+  color: var(--muted) !important;
+  font-family: var(--mono) !important;
+  font-size: 11px !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.1em !important;
+  padding: 12px 16px !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+
+.add-row a { color: var(--accent) !important; font-family: var(--mono) !important; font-size: 12px !important; text-decoration: none !important; }
+
+/* ── ACTIONS ──────────────────────────────────── */
+.actions {
+  background: var(--bg2) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 4px !important;
+  padding: 8px 12px !important;
+  margin-bottom: 8px !important;
+}
+
+.actions label { color: var(--muted) !important; font-size: 12px !important; }
+.actions select { background: var(--bg) !important; border: 1px solid var(--border) !important; color: var(--text) !important; border-radius: 4px !important; padding: 5px 10px !important; }
+
+/* ── MISC ─────────────────────────────────────── */
+input[type=checkbox] { accent-color: var(--accent) !important; }
+.datetimeshortcuts a { color: var(--accent) !important; font-size: 11px !important; text-decoration: none !important; }
+#content-related { background: var(--bg2) !important; border-left: 1px solid var(--border) !important; }
+
+/* ── SCROLLBAR ────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+/* ── LIGHT MODE TOGGLE ────────────────────────── */
+#light-mode-toggle {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 10px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--text);
+  font-family: var(--mono);
+  transition: all 0.15s;
+  margin-left: 8px;
+}
+
+#light-mode-toggle:hover { border-color: var(--accent); color: var(--accent); }
+</style>
+{% endblock %}
+
+{% block usertools %}
+<div id="user-tools">
+  WELCOME, <strong>{{ user.get_username|upper }}</strong>.
+  {% block welcome-msg %}{% endblock %}
+  <a href="/">VIEW SITE</a>
+  /
+  {% if user.has_usable_password %}
+  <a href="{% url 'admin:password_change' %}">CHANGE PASSWORD</a>
+  /
+  {% endif %}
+  <a href="{% url 'admin:logout' %}">LOG OUT</a>
+  <button id="light-mode-toggle" onclick="toggleAdminMode()">☀ Light</button>
+</div>
+{% endblock %}
+
+{% block extrascripts %}
+{{ block.super }}
+<script>
+(function() {
+  if (localStorage.getItem('ims-admin-mode') === 'light') {
+    document.body.classList.add('light-mode');
+    const btn = document.getElementById('light-mode-toggle');
+    if (btn) btn.textContent = '☾ Dark';
+  }
+})();
+
+function toggleAdminMode() {
+  const body = document.body;
+  const btn  = document.getElementById('light-mode-toggle');
+  if (body.classList.contains('light-mode')) {
+    body.classList.remove('light-mode');
+    localStorage.setItem('ims-admin-mode', 'dark');
+    if (btn) btn.textContent = '☀ Light';
+  } else {
+    body.classList.add('light-mode');
+    localStorage.setItem('ims-admin-mode', 'light');
+    if (btn) btn.textContent = '☾ Dark';
+  }
+}
+</script>
+{% endblock %}

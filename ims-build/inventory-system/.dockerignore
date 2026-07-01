@@ -1,0 +1,11 @@
+**/__pycache__
+**/*.pyc
+**/*.pyo
+.git
+.gitignore
+*.md
+.env
+staticfiles/
+mediafiles/
+.pytest_cache/
+.coverage

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Stock Out{% endblock %}
+{% block breadcrumb %}OPERATIONS / STOCK OUT{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><div class="page-title">↑ Dispatch Stock</div><div class="page-subtitle">Record outgoing goods from warehouse</div></div>
+  <a href="{% url 'movement_list' %}" class="btn btn-secondary">← Back</a>
+</div>
+<div style="max-width:560px">
+  <div class="card">
+    <div class="card-header">Stock Out — New Dispatch</div>
+    <div class="card-body">
+      <form method="post" id="stock-out-form">{% csrf_token %}
+        <div class="form-group">
+          <label class="form-label">Product Variant (SKU)</label>
+          <select name="variant_id" class="form-control" required id="variant-select">
+            <option value="">Select a variant...</option>
+            {% for v in variants %}
+            <option value="{{ v.id }}" data-stock="{{ v.current_stock }}">
+              {{ v.sku }} — {{ v.product.name }} [Available: {{ v.current_stock }}]
+            </option>{% endfor %}
+          </select>
+        </div>
+
+        <!-- Low stock warning -->
+        <div id="stock-warning" style="display:none;background:rgba(245,158,11,0.1);
+             border:1px solid var(--warn);border-radius:4px;padding:10px 14px;
+             margin-bottom:12px;font-size:12px;color:var(--warn)">
+          ⚠ This SKU is low on stock. Current available:
+          <strong id="warn-stock">0</strong> units.
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Warehouse</label>
+          <select name="warehouse_id" class="form-control" required>
+            <option value="">Select warehouse...</option>
+            {% for wh in warehouses %}<option value="{{ wh.id }}">{{ wh.name }}</option>{% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Quantity to Dispatch</label>
+          <input type="number" name="quantity" id="qty-input"
+                 class="form-control" min="1" required placeholder="0" />
+          <!-- Over-stock red alert -->
+          <div id="qty-error" style="display:none;margin-top:8px;
+               background:rgba(239,68,68,0.12);border:1px solid var(--danger);
+               border-radius:4px;padding:10px 14px;font-size:12px;color:#fca5a5">
+            ❌ Quantity exceeds available stock.
+            Available: <strong id="available-qty" style="color:var(--danger)">0</strong> units.
+            Please enter a value of <strong id="max-qty" style="color:var(--danger)">0</strong> or less.
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Reference (SO / Order Number)</label>
+          <input type="text" name="reference" class="form-control" placeholder="e.g. SO-2024-088" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Notes</label>
+          <textarea name="notes" class="form-control" placeholder="Optional notes..."></textarea>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button type="submit" id="submit-btn" class="btn btn-danger">↑ Dispatch Stock</button>
+          <a href="{% url 'movement_list' %}" class="btn btn-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+function checkStock() {
+  const select    = document.getElementById('variant-select');
+  const qtyInput  = document.getElementById('qty-input');
+  const qtyError  = document.getElementById('qty-error');
+  const submitBtn = document.getElementById('submit-btn');
+  const warn      = document.getElementById('stock-warning');
+  const warnStock = document.getElementById('warn-stock');
+  const opt       = select.selectedOptions[0];
+
+  if (!opt || !opt.value) {
+    qtyError.style.display = 'none';
+    warn.style.display     = 'none';
+    return;
+  }
+
+  const available = parseInt(opt.dataset.stock) || 0;
+  const requested = parseInt(qtyInput.value)    || 0;
+
+  // Low stock warning (≤ 10 units)
+  if (available <= 10) {
+    warnStock.textContent  = available;
+    warn.style.display     = 'block';
+  } else {
+    warn.style.display     = 'none';
+  }
+
+  // Over-stock red error
+  if (requested > 0 && requested > available) {
+    document.getElementById('available-qty').textContent = available;
+    document.getElementById('max-qty').textContent       = available;
+    qtyError.style.display  = 'block';
+    submitBtn.disabled      = true;
+    submitBtn.style.opacity = '0.4';
+    submitBtn.style.cursor  = 'not-allowed';
+  } else {
+    qtyError.style.display  = 'none';
+    submitBtn.disabled      = false;
+    submitBtn.style.opacity = '1';
+    submitBtn.style.cursor  = 'pointer';
+  }
+}
+
+document.getElementById('variant-select').addEventListener('change', checkStock);
+document.getElementById('qty-input').addEventListener('input', checkStock);
+</script>
+{% endblock %}

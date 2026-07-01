@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Inventory Valuation{% endblock %}
+{% block breadcrumb %}REPORTS / INVENTORY VALUATION{% endblock %}
+{% block extra_css %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><div class="page-title">◈ Inventory Valuation</div><div class="page-subtitle">Total value of current stock by category</div></div>
+</div>
+
+<div class="stats-grid" style="margin-bottom:20px">
+  <div class="stat-card info">
+    <div class="stat-label">Total Inventory Value</div>
+    <div class="stat-value" style="font-size:24px">${{ total_value|floatformat:2 }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Categories with Stock</div>
+    <div class="stat-value">{{ by_category|length }}</div>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:16px">
+  <!-- Donut Chart -->
+  <div class="card">
+    <div class="card-header">Value by Category</div>
+    <div class="card-body" style="display:flex;justify-content:center">
+      <canvas id="catChart" style="max-width:280px;max-height:280px"></canvas>
+    </div>
+  </div>
+
+  <!-- Category Table -->
+  <div class="card">
+    <div class="card-header">Category Breakdown</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Category</th><th>Products</th><th>Units</th><th>Value</th></tr></thead>
+        <tbody>
+          {% for row in by_category %}
+          <tr>
+            <td>{{ row.product__category__name|default:"Uncategorized" }}</td>
+            <td class="mono" style="color:var(--muted)">{{ row.product_count }}</td>
+            <td class="mono">{{ row.total_units }}</td>
+            <td class="mono" style="color:var(--accent)">${{ row.total_value|floatformat:2 }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Top Products -->
+<div class="card">
+  <div class="card-header">Top 20 Products by Value</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Rank</th><th>SKU</th><th>Product</th><th>Category</th><th>Stock</th><th>Unit Price</th><th>Total Value</th></tr></thead>
+      <tbody>
+        {% for v in top_products %}
+        <tr>
+          <td class="mono" style="color:var(--muted)">#{{ forloop.counter }}</td>
+          <td class="mono">{{ v.sku }}</td>
+          <td><a href="{% url 'product_detail' v.product.pk %}" style="color:var(--text);text-decoration:none">{{ v.product.name|truncatechars:30 }}</a></td>
+          <td style="font-size:12px;color:var(--muted)">{{ v.product.category.name|default:"—" }}</td>
+          <td class="mono">{{ v.current_stock }}</td>
+          <td class="mono">${{ v.price }}</td>
+          <td class="mono" style="color:var(--accent);font-weight:600">${{ v.value|floatformat:2 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const catData = {{ category_json|safe }};
+const COLORS = ['#00d4aa','#0066ff','#f59e0b','#ef4444','#a78bfa','#34d399','#fb923c','#60a5fa'];
+new Chart(document.getElementById('catChart'), {
+  type: 'doughnut',
+  data: {
+    labels: catData.map(d => d.category),
+    datasets: [{
+      data: catData.map(d => d.value),
+      backgroundColor: COLORS,
+      borderColor: '#111418',
+      borderWidth: 2,
+    }]
+  },
+  options: {
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { color: '#94a3b8', font: { size: 11 }, padding: 12 }
+      }
+    },
+    cutout: '65%',
+  }
+});
+</script>
+{% endblock %}

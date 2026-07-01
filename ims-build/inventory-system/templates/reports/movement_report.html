@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Movement Report{% endblock %}
+{% block breadcrumb %}REPORTS / MOVEMENTS{% endblock %}
+{% block extra_css %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><div class="page-title">↻ Movement Report</div></div>
+  <a href="{% url 'export_movements_csv' %}?days={{ days }}" class="btn btn-secondary">↧ Export CSV</a>
+</div>
+
+<div class="stats-grid" style="margin-bottom:20px">
+  <div class="stat-card"><div class="stat-label">Total Stock In</div><div class="stat-value accent">+{{ total_in }}</div></div>
+  <div class="stat-card danger"><div class="stat-label">Total Stock Out</div><div class="stat-value danger">-{{ total_out }}</div></div>
+  <div class="stat-card"><div class="stat-label">Net Movement</div><div class="stat-value">{{ total_in|add:"-"|add:total_out }}</div></div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <div class="card-header">Filters</div>
+  <div class="card-body" style="padding:12px 18px">
+    <form method="get" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+      <div class="form-group" style="margin:0">
+        <label class="form-label">Period</label>
+        <select name="days" class="form-control">
+          <option value="7" {% if days == 7 %}selected{% endif %}>7 days</option>
+          <option value="30" {% if days == 30 %}selected{% endif %}>30 days</option>
+          <option value="90" {% if days == 90 %}selected{% endif %}>90 days</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin:0">
+        <label class="form-label">Warehouse</label>
+        <select name="warehouse" class="form-control">
+          <option value="">All</option>
+          {% for wh in warehouses %}<option value="{{ wh.id }}">{{ wh.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="margin:0">
+        <label class="form-label">Type</label>
+        <select name="type" class="form-control">
+          <option value="">All Types</option>
+          {% for val, label in tx_types %}<option value="{{ val }}" {% if selected_type == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary">Filter</button>
+    </form>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <div class="card-header">Daily Movement Trend</div>
+  <div class="card-body"><canvas id="movementChart" height="80"></canvas></div>
+</div>
+
+<div class="card">
+  <div class="card-header">Movement Log (showing up to 200 records)</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Date</th><th>SKU</th><th>Type</th><th>Qty</th><th>Warehouse</th><th>Reference</th></tr></thead>
+      <tbody>
+        {% for m in movements %}
+        <tr>
+          <td class="mono" style="font-size:11px;color:var(--muted)">{{ m.created_at|date:"Y-m-d H:i" }}</td>
+          <td class="mono">{{ m.variant.sku }}</td>
+          <td><span class="badge {% if m.quantity > 0 %}badge-in{% else %}badge-out{% endif %}">{{ m.transaction_type }}</span></td>
+          <td class="mono" style="color:{% if m.quantity > 0 %}var(--success){% else %}var(--danger){% endif %}">{% if m.quantity > 0 %}+{% endif %}{{ m.quantity }}</td>
+          <td style="font-size:12px;color:var(--muted)">{{ m.warehouse.name }}</td>
+          <td style="font-size:12px;color:var(--muted)">{{ m.reference|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="text-align:center;padding:32px;color:var(--muted)">No movements in this period</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const raw = {{ daily_json|safe }};
+const labels = [...new Set(raw.map(r => r.date))].sort();
+const inData = labels.map(d => raw.filter(r => r.date === d && r.total > 0).reduce((a,r) => a + r.total, 0));
+const outData = labels.map(d => raw.filter(r => r.date === d && r.total < 0).reduce((a,r) => a + Math.abs(r.total), 0));
+new Chart(document.getElementById('movementChart'), {
+  type: 'bar',
+  data: {
+    labels,
+    datasets: [
+      { label: 'Stock In', data: inData, backgroundColor: 'rgba(34,197,94,0.5)', borderColor: '#22c55e', borderWidth: 1 },
+      { label: 'Stock Out', data: outData, backgroundColor: 'rgba(239,68,68,0.5)', borderColor: '#ef4444', borderWidth: 1 }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { labels: { color: '#64748b' } } },
+    scales: {
+      x: { ticks: { color: '#64748b' }, grid: { color: '#252b33' } },
+      y: { ticks: { color: '#64748b' }, grid: { color: '#252b33' } }
+    }
+  }
+});
+</script>
+{% endblock %}

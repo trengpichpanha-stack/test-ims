@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Stock Summary{% endblock %}
+{% block breadcrumb %}REPORTS / STOCK SUMMARY{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><div class="page-title">▤ Stock Summary</div><div class="page-subtitle">Current inventory levels across all SKUs</div></div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'stock_summary_pdf' %}" class="btn btn-secondary">↧ PDF</a>
+    <a href="{% url 'export_movements_csv' %}" class="btn btn-secondary">↧ CSV</a>
+  </div>
+</div>
+
+<div class="stats-grid" style="margin-bottom:20px">
+  <div class="stat-card info"><div class="stat-label">Total Inventory Value</div><div class="stat-value" style="font-size:22px">${{ total_value|floatformat:2 }}</div></div>
+  <div class="stat-card warn"><div class="stat-label">Low Stock SKUs</div><div class="stat-value warn">{{ low_stock_count }}</div></div>
+  <div class="stat-card danger"><div class="stat-label">Out of Stock</div><div class="stat-value danger">{{ out_of_stock_count }}</div></div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <div class="card-body" style="padding:12px 18px">
+    <form method="get" style="display:flex;gap:10px;align-items:flex-end">
+      <div class="form-group" style="margin:0">
+        <label class="form-label">Filter by Warehouse</label>
+        <select name="warehouse" class="form-control">
+          <option value="">All Warehouses</option>
+          {% for wh in warehouses %}<option value="{{ wh.id }}" {% if selected_warehouse == wh.id|stringformat:"s" %}selected{% endif %}>{{ wh.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary">Filter</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">SKU Stock Levels ({{ variants.count }} variants)</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>SKU</th><th>Product</th><th>Category</th><th>Attributes</th><th>Price</th><th>Stock</th><th>Threshold</th><th>Value</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for v in variants %}
+        <tr>
+          <td class="mono">{{ v.sku }}</td>
+          <td><a href="{% url 'product_detail' v.product.pk %}" style="color:var(--text);text-decoration:none">{{ v.product.name|truncatechars:28 }}</a></td>
+          <td style="color:var(--muted);font-size:12px">{{ v.product.category.name|default:"—" }}</td>
+          <td style="color:var(--muted);font-size:12px">{{ v.attributes_display|default:"—"|truncatechars:20 }}</td>
+          <td class="mono">${{ v.price }}</td>
+          <td class="mono" style="font-weight:600;color:{% if v.current_stock <= 0 %}var(--danger){% elif v.is_low_stock %}var(--warn){% else %}var(--success){% endif %}">
+            {{ v.current_stock }}
+          </td>
+          <td class="mono" style="color:var(--muted)">{{ v.low_stock_threshold }}</td>
+          <td class="mono">${{ v.current_stock|floatformat:0 }}</td>
+          <td>
+            {% if v.is_out_of_stock %}<span class="badge badge-out-stock">OUT</span>
+            {% elif v.is_low_stock %}<span class="badge badge-low">LOW</span>
+            {% else %}<span class="badge badge-ok">OK</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

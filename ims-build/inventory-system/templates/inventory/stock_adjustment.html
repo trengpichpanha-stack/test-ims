@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Stock Adjustment{% endblock %}
+{% block breadcrumb %}OPERATIONS / ADJUSTMENT{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><div class="page-title">≈ Stock Adjustment</div><div class="page-subtitle">Correct stock level to actual count (e.g. after stocktake)</div></div>
+  <a href="{% url 'movement_list' %}" class="btn btn-secondary">← Back</a>
+</div>
+<div style="max-width:560px">
+  <div style="background:rgba(245,158,11,0.07);border:1px solid rgba(245,158,11,0.3);border-radius:5px;padding:12px 16px;margin-bottom:16px;font-size:12px;color:var(--warn)">
+    ⚠ Adjustments create a permanent ledger record. Enter the <strong>actual counted quantity</strong>, not a delta.
+  </div>
+  <div class="card">
+    <div class="card-header">Manual Adjustment</div>
+    <div class="card-body">
+      <form method="post">{% csrf_token %}
+        <div class="form-group">
+          <label class="form-label">Product Variant (SKU)</label>
+          <select name="variant_id" class="form-control" required id="variant-select">
+            <option value="">Select a variant...</option>
+            {% for v in variants %}<option value="{{ v.id }}" data-stock="{{ v.current_stock }}">{{ v.sku }} — {{ v.product.name }} [Current: {{ v.current_stock }}]</option>{% endfor %}
+          </select>
+        </div>
+        <div id="current-info" style="display:none;font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:12px">
+          Current system stock: <span id="cur-stock" style="color:var(--accent)">—</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Warehouse</label>
+          <select name="warehouse_id" class="form-control" required>
+            <option value="">Select warehouse...</option>
+            {% for wh in warehouses %}<option value="{{ wh.id }}">{{ wh.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Actual Counted Quantity (new absolute value)</label>
+          <input type="number" name="new_quantity" class="form-control" min="0" required placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Reference</label>
+          <input type="text" name="reference" class="form-control" placeholder="e.g. STOCKTAKE-2024-Q4" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Notes (reason for adjustment)</label>
+          <textarea name="notes" class="form-control" placeholder="e.g. Physical count during Q4 stocktake revealed discrepancy..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">≈ Apply Adjustment</button>
+      </form>
+    </div>
+  </div>
+</div>
+<script>
+document.getElementById('variant-select').addEventListener('change', function() {
+  const opt = this.selectedOptions[0];
+  const info = document.getElementById('current-info');
+  if (opt && opt.value) {
+    document.getElementById('cur-stock').textContent = opt.dataset.stock;
+    info.style.display = 'block';
+  } else { info.style.display = 'none'; }
+});
+</script>
+{% endblock %}

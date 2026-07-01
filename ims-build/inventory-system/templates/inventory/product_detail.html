@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }}{% endblock %}
+{% block breadcrumb %}INVENTORY / PRODUCTS / {{ product.name|upper|truncatechars:30 }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-title">{{ product.name }}</div>
+    <div class="page-subtitle">{{ product.category.name|default:"Uncategorised" }} · {{ variants.count }} variant(s)</div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'stock_in' %}" class="btn btn-primary">↓ Stock In</a>
+    <a href="/admin/inventory/product/{{ product.pk }}/change/" class="btn btn-secondary" target="_blank">Edit</a>
+    <a href="{% url 'product_list' %}" class="btn btn-secondary">← Back</a>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:16px">
+  <!-- Product Info -->
+  <div class="card">
+    <div class="card-header">Product Information</div>
+    <div class="card-body">
+      <table style="width:100%">
+        <tr><td style="color:var(--muted);font-size:12px;padding:6px 0;width:40%">Base Price</td><td class="mono">${{ product.base_price }}</td></tr>
+        <tr><td style="color:var(--muted);font-size:12px;padding:6px 0">Category</td><td>{{ product.category.name|default:"—" }}</td></tr>
+        <tr><td style="color:var(--muted);font-size:12px;padding:6px 0">Total Stock</td><td class="mono" style="color:var(--accent);font-size:18px">{{ product.total_stock }}</td></tr>
+        <tr><td style="color:var(--muted);font-size:12px;padding:6px 0">Status</td><td><span class="badge {% if product.is_active %}badge-ok{% else %}badge-out-stock{% endif %}">{% if product.is_active %}Active{% else %}Inactive{% endif %}</span></td></tr>
+        <tr><td style="color:var(--muted);font-size:12px;padding:6px 0">Created</td><td style="font-size:12px;font-family:var(--mono)">{{ product.created_at|date:"Y-m-d" }}</td></tr>
+      </table>
+      {% if product.description %}
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);color:var(--muted);font-size:13px;line-height:1.6">
+        {{ product.description }}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Suppliers -->
+  <div class="card">
+    <div class="card-header">Suppliers</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Supplier</th><th>Purchase Price</th><th>MOQ</th><th>Preferred</th></tr></thead>
+        <tbody>
+          {% for ps in suppliers %}
+          <tr>
+            <td>{{ ps.supplier.name }}</td>
+            <td class="mono">${{ ps.purchase_price }}</td>
+            <td class="mono">{{ ps.moq }}</td>
+            <td>{% if ps.is_preferred %}<span style="color:var(--accent)">★</span>{% endif %}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" style="color:var(--muted);text-align:center;padding:16px">No suppliers linked</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Variants -->
+<div class="card" style="margin-bottom:16px">
+  <div class="card-header">Product Variants (SKUs)</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>SKU</th><th>Barcode</th><th>Attributes</th><th>Price</th><th>Stock</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for v in variants %}
+        <tr>
+          <td class="mono">{{ v.sku }}</td>
+          <td class="mono" style="color:var(--muted)">{{ v.barcode|default:"—" }}</td>
+          <td style="font-size:12px;color:var(--muted)">{{ v.attributes_display|default:"—" }}</td>
+          <td class="mono">${{ v.price }}</td>
+          <td class="mono">
+            <span style="color:{% if v.current_stock <= 0 %}var(--danger){% elif v.is_low_stock %}var(--warn){% else %}var(--success){% endif %};font-size:16px;font-weight:600">
+              {{ v.current_stock }}
+            </span>
+            <div class="stock-bar" style="width:80px;margin-top:4px">
+              <div class="stock-bar-fill" style="width:{% widthratio v.current_stock v.low_stock_threshold|add:v.low_stock_threshold 100 %}%;background:{% if v.current_stock <= 0 %}var(--danger){% elif v.is_low_stock %}var(--warn){% else %}var(--success){% endif %}"></div>
+            </div>
+          </td>
+          <td>
+            {% if v.is_out_of_stock %}<span class="badge badge-out-stock">Out of Stock</span>
+            {% elif v.is_low_stock %}<span class="badge badge-low">Low Stock</span>
+            {% else %}<span class="badge badge-ok">OK</span>{% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="color:var(--muted);text-align:center;padding:20px">No variants</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Recent Movements -->
+<div class="card">
+  <div class="card-header">Recent Stock Movements <a href="{% url 'movement_list' %}" class="btn btn-sm btn-secondary">All Movements</a></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Date</th><th>SKU</th><th>Type</th><th>Qty</th><th>Warehouse</th><th>Reference</th><th>By</th></tr></thead>
+      <tbody>
+        {% for m in movements %}
+        <tr>
+          <td class="mono" style="font-size:11px;color:var(--muted)">{{ m.created_at|date:"Y-m-d H:i" }}</td>
+          <td class="mono">{{ m.variant.sku }}</td>
+          <td><span class="badge {% if m.quantity > 0 %}badge-in{% else %}badge-out{% endif %}">{{ m.transaction_type }}</span></td>
+          <td class="mono" style="color:{% if m.quantity > 0 %}var(--success){% else %}var(--danger){% endif %}">
+            {% if m.quantity > 0 %}+{% endif %}{{ m.quantity }}
+          </td>
+          <td style="font-size:12px">{{ m.warehouse.name }}</td>
+          <td style="font-size:12px;color:var(--muted)">{{ m.reference|default:"—" }}</td>
+          <td style="font-size:12px;color:var(--muted)">{{ m.created_by.username|default:"system" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" style="color:var(--muted);text-align:center;padding:20px">No movements</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Stock Movements{% endblock %}
+{% block breadcrumb %}INVENTORY / STOCK MOVEMENTS{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><div class="page-title">⇄ Stock Movements</div><div class="page-subtitle">Immutable ledger — all inventory events</div></div>
+  <div style="display:flex;gap:8px">
+    <a href="{% url 'stock_in' %}" class="btn btn-primary">↓ Stock In</a>
+    <a href="{% url 'stock_out' %}" class="btn btn-secondary">↑ Stock Out</a>
+    <a href="{% url 'export_movements_csv' %}?days={{ days }}" class="btn btn-secondary">↧ Export CSV</a>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <div class="card-body" style="padding:12px 18px">
+    <form method="get" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+      <div class="form-group" style="margin:0">
+        <label class="form-label">Warehouse</label>
+        <select name="warehouse" class="form-control">
+          <option value="">All Warehouses</option>
+          {% for wh in warehouses %}<option value="{{ wh.id }}">{{ wh.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="margin:0">
+        <label class="form-label">Period</label>
+        <select name="days" class="form-control">
+          <option value="7" {% if days == "7" %}selected{% endif %}>Last 7 days</option>
+          <option value="30" {% if days == "30" or not days %}selected{% endif %}>Last 30 days</option>
+          <option value="90" {% if days == "90" %}selected{% endif %}>Last 90 days</option>
+          <option value="365" {% if days == "365" %}selected{% endif %}>Last year</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary">Filter</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">Ledger — {{ page_obj.paginator.count }} records</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Timestamp</th><th>SKU</th><th>Product</th><th>Type</th><th>Qty</th><th>Warehouse</th><th>Reference</th><th>By</th></tr></thead>
+      <tbody>
+        {% for m in page_obj %}
+        <tr>
+          <td class="mono" style="font-size:11px;color:var(--muted)">{{ m.created_at|date:"Y-m-d H:i" }}</td>
+          <td><a href="{% url 'product_detail' m.variant.product.pk %}" class="mono" style="color:var(--accent);text-decoration:none">{{ m.variant.sku }}</a></td>
+          <td style="font-size:12px">{{ m.variant.product.name|truncatechars:28 }}</td>
+          <td>
+            <span class="badge {% if m.quantity > 0 %}badge-in{% elif m.transaction_type == 'ADJUSTMENT' %}badge-adj{% else %}badge-out{% endif %}">
+              {{ m.transaction_type }}
+            </span>
+          </td>
+          <td class="mono" style="font-weight:600;color:{% if m.quantity > 0 %}var(--success){% else %}var(--danger){% endif %}">
+            {% if m.quantity > 0 %}+{% endif %}{{ m.quantity }}
+          </td>
+          <td style="font-size:12px;color:var(--muted)">{{ m.warehouse.name }}</td>
+          <td style="font-size:12px;color:var(--muted)">{{ m.reference|default:"—" }}</td>
+          <td style="font-size:12px;color:var(--muted)">{{ m.created_by.username|default:"sys" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" style="text-align:center;padding:32px;color:var(--muted)">No movements in this period</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page_obj.has_other_pages %}
+  <div class="pagination">
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&days={{ days }}">&laquo;</a>{% endif %}
+    <span class="current">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&days={{ days }}">&raquo;</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

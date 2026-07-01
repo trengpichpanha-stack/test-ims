@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Stock In{% endblock %}
+{% block breadcrumb %}OPERATIONS / STOCK IN{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-title">↓ Receive Stock</div>
+    <div class="page-subtitle">Record incoming goods to warehouse</div>
+  </div>
+  <a href="{% url 'movement_list' %}" class="btn btn-secondary">← Back</a>
+</div>
+
+<div style="max-width:560px">
+  <div class="card">
+    <div class="card-header">Stock In — New Receipt</div>
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-group">
+          <label class="form-label">Product Variant (SKU)</label>
+          <select name="variant_id" class="form-control" required id="variant-select">
+            <option value="">Select a variant...</option>
+            {% for v in variants %}
+            <option value="{{ v.id }}" data-stock="{{ v.current_stock }}">
+              {{ v.sku }} — {{ v.product.name }} {% if v.attributes_display %}({{ v.attributes_display }}){% endif %} [Stock: {{ v.current_stock }}]
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div id="variant-info" style="display:none;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:12px;margin-bottom:16px;font-family:var(--mono);font-size:12px">
+          Current stock: <span id="current-stock" style="color:var(--accent)">—</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Warehouse</label>
+          <select name="warehouse_id" class="form-control" required>
+            <option value="">Select warehouse...</option>
+            {% for wh in warehouses %}
+            <option value="{{ wh.id }}">{{ wh.name }} — {{ wh.location }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Quantity Received</label>
+            <input type="number" name="quantity" class="form-control" min="1" required placeholder="0" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Unit Cost (optional)</label>
+            <input type="number" name="unit_cost" class="form-control" step="0.01" min="0" placeholder="0.00" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Reference (PO Number / Invoice)</label>
+          <input type="text" name="reference" class="form-control" placeholder="e.g. PO-2024-001" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Notes</label>
+          <textarea name="notes" class="form-control" placeholder="Optional notes..."></textarea>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button type="submit" class="btn btn-primary">↓ Receive Stock</button>
+          <a href="{% url 'movement_list' %}" class="btn btn-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+document.getElementById('variant-select').addEventListener('change', function() {
+  const opt = this.selectedOptions[0];
+  const info = document.getElementById('variant-info');
+  if (opt && opt.value) {
+    document.getElementById('current-stock').textContent = opt.dataset.stock;
+    info.style.display = 'block';
+  } else {
+    info.style.display = 'none';
+  }
+});
+</script>
+{% endblock %}

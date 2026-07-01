@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block breadcrumb %}REPORTS / HOME{% endblock %}
+{% block content %}
+<div class="page-header"><div class="page-title">Reports & Analytics</div></div>
+<div class="grid-2">
+  {% for label, url_name, desc, icon in report_links %}{% endfor %}
+  <a href="{% url 'stock_summary' %}" style="text-decoration:none">
+    <div class="card" style="transition:border-color .15s;cursor:pointer" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+      <div class="card-body">
+        <div style="font-size:24px;margin-bottom:8px">▤</div>
+        <div style="font-family:var(--mono);font-size:13px;font-weight:600;margin-bottom:6px">Stock Summary</div>
+        <div style="color:var(--muted);font-size:12px">Current stock levels per SKU across all warehouses</div>
+      </div>
+    </div>
+  </a>
+  <a href="{% url 'movement_report' %}" style="text-decoration:none">
+    <div class="card" style="transition:border-color .15s;cursor:pointer" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+      <div class="card-body">
+        <div style="font-size:24px;margin-bottom:8px">↻</div>
+        <div style="font-family:var(--mono);font-size:13px;font-weight:600;margin-bottom:6px">Movement Log</div>
+        <div style="color:var(--muted);font-size:12px">Stock in/out history with trend charts</div>
+      </div>
+    </div>
+  </a>
+  <a href="{% url 'low_stock_report' %}" style="text-decoration:none">
+    <div class="card" style="transition:border-color .15s;cursor:pointer" onmouseover="this.style.borderColor='var(--warn)'" onmouseout="this.style.borderColor='var(--border)'">
+      <div class="card-body">
+        <div style="font-size:24px;margin-bottom:8px">⚠</div>
+        <div style="font-family:var(--mono);font-size:13px;font-weight:600;margin-bottom:6px">Low Stock & Reorder</div>
+        <div style="color:var(--muted);font-size:12px">Items below threshold with supplier reorder suggestions</div>
+      </div>
+    </div>
+  </a>
+  <a href="{% url 'inventory_value' %}" style="text-decoration:none">
+    <div class="card" style="transition:border-color .15s;cursor:pointer" onmouseover="this.style.borderColor='var(--accent2)'" onmouseout="this.style.borderColor='var(--border)'">
+      <div class="card-body">
+        <div style="font-size:24px;margin-bottom:8px">◈</div>
+        <div style="font-family:var(--mono);font-size:13px;font-weight:600;margin-bottom:6px">Inventory Valuation</div>
+        <div style="color:var(--muted);font-size:12px">Total value breakdown by category and top products</div>
+      </div>
+    </div>
+  </a>
+</div>
+{% endblock %}

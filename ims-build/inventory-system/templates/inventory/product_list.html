@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Products{% endblock %}
+{% block breadcrumb %}INVENTORY / PRODUCTS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="page-title">Products</div>
+    <div class="page-subtitle">{{ page_obj.paginator.count }} product(s) found</div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <a href="/admin/inventory/product/add/" class="btn btn-primary">+ New Product</a>
+    <a href="/reports/stock-summary/" class="btn btn-secondary">Stock Report</a>
+  </div>
+</div>
+
+<!-- Search & Filter -->
+<div class="card" style="margin-bottom:16px">
+  <div class="card-body" style="padding:12px 18px">
+    <form method="get" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+      <div class="form-group" style="margin:0;flex:1;min-width:200px">
+        <label class="form-label">Search Products (PostgreSQL FTS)</label>
+        <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="SKU, name, description..." />
+      </div>
+      <div class="form-group" style="margin:0">
+        <label class="form-label">Category</label>
+        <select name="category" class="form-control">
+          <option value="">All Categories</option>
+          {% for cat in categories %}
+          <option value="{{ cat.id }}" {% if selected_category == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary">Search</button>
+      {% if query or selected_category %}<a href="{% url 'product_list' %}" class="btn btn-secondary">Clear</a>{% endif %}
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">Product Catalog</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Category</th>
+          <th>Base Price</th>
+          <th>Total Stock</th>
+          <th>Variants</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for product in page_obj %}
+        <tr>
+          <td>
+            <a href="{% url 'product_detail' product.pk %}" style="color:var(--text);text-decoration:none;font-weight:500">
+              {{ product.name }}
+            </a>
+          </td>
+          <td style="color:var(--muted);font-size:12px">{{ product.category.name|default:"—" }}</td>
+          <td class="mono">${{ product.base_price }}</td>
+          <td class="mono">
+            {% with stock=product.total_stock %}
+            <span style="color:{% if stock <= 0 %}var(--danger){% elif stock < 20 %}var(--warn){% else %}var(--success){% endif %}">
+              {{ stock }}
+            </span>
+            {% endwith %}
+          </td>
+          <td class="mono" style="color:var(--muted)">{{ product.variants.count }}</td>
+          <td>
+            {% if product.is_active %}
+              <span class="badge badge-ok">Active</span>
+            {% else %}
+              <span class="badge badge-out-stock">Inactive</span>
+            {% endif %}
+          </td>
+          <td style="text-align:right">
+            <a href="{% url 'product_detail' product.pk %}" class="btn btn-sm btn-secondary">View</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" style="text-align:center;padding:32px;color:var(--muted)">
+            No products found{% if query %} for "{{ query }}"{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+  <div class="pagination">
+    {% if page_obj.has_previous %}
+      <a href="?page={{ page_obj.previous_page_number }}&q={{ query }}">&laquo;</a>
+    {% endif %}
+    <span class="current">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+      <a href="?page={{ page_obj.next_page_number }}&q={{ query }}">&raquo;</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

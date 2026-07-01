@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Warehouses{% endblock %}
+{% block breadcrumb %}INVENTORY / WAREHOUSES{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><div class="page-title">▣ Warehouses</div><div class="page-subtitle">{{ warehouses.count }} active location(s)</div></div>
+  <a href="/admin/inventory/warehouse/add/" class="btn btn-primary" target="_blank">+ Add Warehouse</a>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px">
+  {% for wh in warehouses %}
+  <div class="card">
+    <div class="card-header">{{ wh.name|upper }}</div>
+    <div class="card-body">
+      <div style="color:var(--muted);font-size:13px;margin-bottom:8px">📍 {{ wh.location }}</div>
+      {% if wh.manager %}<div style="color:var(--muted);font-size:12px">Manager: <span style="color:var(--text)">{{ wh.manager.get_full_name|default:wh.manager.username }}</span></div>{% endif %}
+      <div style="margin-top:12px;font-family:var(--mono);font-size:12px;color:var(--muted)">{{ wh.movement_count }} movements recorded</div>
+    </div>
+  </div>
+  {% empty %}
+  <div style="color:var(--muted);padding:32px;text-align:center">No warehouses configured</div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Low Stock Report{% endblock %}
+{% block breadcrumb %}REPORTS / LOW STOCK{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><div class="page-title">⚠ Low Stock & Reorder</div><div class="page-subtitle">{{ variants.count }} SKU(s) below threshold</div></div>
+  <a href="{% url 'stock_in' %}" class="btn btn-primary">↓ Receive Stock</a>
+</div>
+
+{% if reorder_items %}
+<div class="card" style="margin-bottom:16px">
+  <div class="card-header" style="color:var(--warn)">⚠ Reorder Suggestions</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>SKU</th><th>Product</th><th>Current</th><th>Threshold</th><th>Preferred Supplier</th><th>MOQ</th><th>Suggested Qty</th><th>Est. Cost</th></tr></thead>
+      <tbody>
+        {% for item in reorder_items %}
+        <tr>
+          <td class="mono">{{ item.variant.sku }}</td>
+          <td>{{ item.variant.product.name|truncatechars:28 }}</td>
+          <td class="mono" style="color:{% if item.variant.current_stock <= 0 %}var(--danger){% else %}var(--warn){% endif %}">{{ item.variant.current_stock }}</td>
+          <td class="mono" style="color:var(--muted)">{{ item.variant.low_stock_threshold }}</td>
+          <td style="font-size:12px">{{ item.supplier.name|default:"No supplier" }}</td>
+          <td class="mono">{{ item.moq }}</td>
+          <td class="mono" style="color:var(--accent)">{{ item.suggested_qty }}</td>
+          <td class="mono">
+            {% if item.purchase_price %}
+              ${% widthratio item.suggested_qty 1 item.purchase_price %}
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header">All Low / Out of Stock SKUs</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>SKU</th><th>Product</th><th>Category</th><th>Stock</th><th>Threshold</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for v in variants %}
+        <tr>
+          <td class="mono">{{ v.sku }}</td>
+          <td><a href="{% url 'product_detail' v.product.pk %}" style="color:var(--text);text-decoration:none">{{ v.product.name|truncatechars:30 }}</a></td>
+          <td style="font-size:12px;color:var(--muted)">{{ v.product.category.name|default:"—" }}</td>
+          <td class="mono" style="font-weight:600;font-size:16px;color:{% if v.current_stock <= 0 %}var(--danger){% else %}var(--warn){% endif %}">{{ v.current_stock }}</td>
+          <td class="mono" style="color:var(--muted)">{{ v.low_stock_threshold }}</td>
+          <td>{% if v.current_stock <= 0 %}<span class="badge badge-out-stock">Out of Stock</span>{% else %}<span class="badge badge-low">Low</span>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="text-align:center;padding:32px;color:var(--success)">✓ All stock levels are healthy!</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block content_title %}{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+  <div>
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:20px;font-weight:600;color:#e2e8f0">
+      Administration
+    </div>
+    <div style="font-size:12px;color:#64748b;margin-top:4px">Manage your inventory system</div>
+  </div>
+  <a href="/"
+     style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#64748b;
+            text-decoration:none;border:1px solid #252b33;padding:6px 14px;
+            border-radius:4px;transition:all 0.15s"
+     onmouseover="this.style.borderColor='#00d4aa';this.style.color='#00d4aa'"
+     onmouseout="this.style.borderColor='#252b33';this.style.color='#64748b'">
+    ← Back to IMS
+  </a>
+</div>
+
+{% if app_list %}
+  {% for app in app_list %}
+  <div style="background:#111418;border:1px solid #252b33;border-radius:6px;
+              margin-bottom:14px;overflow:hidden">
+    <div style="display:flex;align-items:center;justify-content:space-between;
+                padding:11px 18px;border-bottom:1px solid #252b33">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;
+                   color:#64748b;letter-spacing:0.12em;text-transform:uppercase">
+        {{ app.name }}
+      </span>
+      {% if app.app_url %}
+      <a href="{{ app.app_url }}"
+         style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#64748b;
+                text-decoration:none;letter-spacing:0.05em"
+         onmouseover="this.style.color='#00d4aa'" onmouseout="this.style.color='#64748b'">
+        VIEW ALL →
+      </a>
+      {% endif %}
+    </div>
+    {% for model in app.models %}
+    <div style="display:flex;align-items:center;justify-content:space-between;
+                padding:11px 18px;border-bottom:1px solid rgba(37,43,51,0.4);
+                transition:background 0.1s"
+         onmouseover="this.style.background='#181c22'"
+         onmouseout="this.style.background='transparent'">
+      <span>
+        {% if model.admin_url %}
+        <a href="{{ model.admin_url }}"
+           style="font-size:13px;color:#e2e8f0;text-decoration:none;font-weight:500"
+           onmouseover="this.style.color='#00d4aa'" onmouseout="this.style.color='#e2e8f0'">
+          {{ model.name }}
+        </a>
+        {% else %}
+        <span style="font-size:13px;color:#64748b">{{ model.name }}</span>
+        {% endif %}
+      </span>
+      <div style="display:flex;gap:8px">
+        {% if model.add_url %}
+        <a href="{{ model.add_url }}"
+           style="display:inline-block;background:#00d4aa;color:#000000 !important;
+                  padding:4px 12px;border-radius:3px;font-family:'IBM Plex Mono',monospace;
+                  font-size:11px;font-weight:700;text-decoration:none;white-space:nowrap">
+          + Add
+        </a>
+        {% endif %}
+        {% if model.admin_url %}
+        <a href="{{ model.admin_url }}"
+           style="display:inline-block;border:1px solid #252b33;color:#94a3b8;
+                  padding:4px 12px;border-radius:3px;font-family:'IBM Plex Mono',monospace;
+                  font-size:11px;text-decoration:none;white-space:nowrap"
+           onmouseover="this.style.borderColor='#00d4aa';this.style.color='#00d4aa'"
+           onmouseout="this.style.borderColor='#252b33';this.style.color='#94a3b8'">
+          View
+        </a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+{% else %}
+<div style="background:#111418;border:1px solid #252b33;border-radius:6px;
+            padding:40px;text-align:center;color:#64748b;font-size:13px">
+  You don't have permission to view or edit anything.
+</div>
+{% endif %}
+{% endblock %}
+
+{% block sidebar %}{% endblock %}

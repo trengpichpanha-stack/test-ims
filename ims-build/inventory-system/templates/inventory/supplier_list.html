@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Suppliers{% endblock %}
+{% block breadcrumb %}INVENTORY / SUPPLIERS{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><div class="page-title">◻ Suppliers</div><div class="page-subtitle">{{ suppliers.count }} active supplier(s)</div></div>
+  <a href="/admin/inventory/supplier/add/" class="btn btn-primary" target="_blank">+ Add Supplier</a>
+</div>
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Supplier</th><th>Contact</th><th>Email</th><th>Phone</th><th>Lead Time</th><th>Products</th></tr></thead>
+      <tbody>
+        {% for s in suppliers %}
+        <tr>
+          <td style="font-weight:500">{{ s.name }}</td>
+          <td style="color:var(--muted);font-size:12px">{{ s.contact_person|default:"—" }}</td>
+          <td><a href="mailto:{{ s.email }}" style="color:var(--accent);text-decoration:none;font-size:12px">{{ s.email }}</a></td>
+          <td style="color:var(--muted);font-size:12px">{{ s.phone|default:"—" }}</td>
+          <td class="mono">{{ s.lead_time_days }}d</td>
+          <td class="mono">{{ s.product_count }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="text-align:center;padding:32px;color:var(--muted)">No suppliers found</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
